@@ -8,7 +8,9 @@ Repositório: `https://github.com/RenAxl/adv-identity-service`.
 
 Job: **adv-identity-service**, em **http://localhost:8180/job/adv-identity-service/**.
 
-O Jenkins obtém o `Jenkinsfile` do GitHub usando **Pipeline from SCM**, com filtro `*/main`. O gatilho `githubPush()` solicita a verificação dessa branch ao receber um webhook de push; pushes em outras branches não executam uma versão dessas branches.
+O workflow `.github/workflows/jenkins.yml` recebe somente eventos de push da branch **main** e encaminha o evento ao webhook público do Jenkins. O Jenkins obtém o `Jenkinsfile` do GitHub usando **Pipeline from SCM**, com filtro `*/main`. O gatilho `githubPush()` solicita a verificação dessa branch ao receber a notificação.
+
+O GitHub Actions faz o encaminhamento do evento; a compilação, os testes, o arquivamento, a imagem e o deploy são executados nas seis etapas do Jenkins.
 
 A sequência é:
 
@@ -27,17 +29,13 @@ O nome da imagem `adv-identity-service` foi escolhido para manter as imagens des
 
 ## Ativar o disparo automático
 
-1. Publique este `Jenkinsfile`, o `Dockerfile` e o `.dockerignore` na branch **main** do repositório.
+1. Publique o `Jenkinsfile`, o `Dockerfile`, o `.dockerignore` e o workflow `.github/workflows/jenkins.yml` na branch **main** do repositório.
 2. Mantenha o Jenkins e o túnel ngrok ativos. Na pasta `../advocacia-redatha-devops`, execute `docker compose --profile tunnel up -d jenkins ngrok`.
-3. No GitHub, abra `Settings → Webhooks → Add webhook` do repositório e configure:
-   - **Payload URL:** `https://angelyn-gaslit-actionably.ngrok-free.dev/github-webhook/`.
-   - **Content type:** `application/json`.
-   - **Events:** `Just the push event`.
-   - **Active:** marcado.
+3. Mantenha GitHub Actions habilitado no repositório. O workflow **Notificar Jenkins** envia o evento para `https://angelyn-gaslit-actionably.ngrok-free.dev/github-webhook/` e já contém a configuração de encaminhamento. Não é necessário cadastrar um webhook adicional em Settings para esse fluxo.
 4. Garanta que a porta **8101** esteja disponível no Ubuntu antes do deploy. Se a API estiver em execução pela IDE, pare essa execução para que o container possa usar a porta.
 5. Envie um push para **main** e acompanhe a execução no Jenkins.
 
-Um `ping` HTTP 200 do endpoint confirma que o túnel alcança o Jenkins. A confirmação do disparo real exige também o webhook cadastrado no GitHub e o Jenkinsfile publicado na main.
+Na aba **Actions** do GitHub, o resultado do workflow **Notificar Jenkins** confirma a entrega da notificação. O resultado das seis etapas deve ser acompanhado no Jenkins. O computador, o Jenkins e o túnel precisam estar ativos quando o push ocorrer. Se o domínio do túnel mudar, atualize a URL no workflow.
 
 ## Executar os comandos Maven localmente
 
