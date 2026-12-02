@@ -85,7 +85,6 @@ public class UserController {
 
         return BinaryResponseBuilder.noCacheMedia(dto.getPhoto(), dto.getContentType());
     }
-
 }
 
 
