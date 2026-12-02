@@ -1,5 +1,7 @@
 FROM eclipse-temurin:11-jre-jammy
 
+ENV SPRING_PROFILES_ACTIVE=prod
+
 WORKDIR /app
 
 RUN groupadd --system app && useradd --system --gid app app
