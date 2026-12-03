@@ -1,15 +1,17 @@
 package com.redatha.adv_identity_service.modules.identity.users.dto;
 
-import com.redatha.adv_identity_service.modules.identity.users.constants.UserConstants;
 import com.redatha.adv_identity_service.modules.identity.users.validation.UserUpdateValid;
 import com.redatha.adv_identity_service.modules.identity.users.model.Address;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
 import javax.validation.Valid;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 @UserUpdateValid
 public class UserUpdateDTO implements Serializable {
@@ -17,25 +19,26 @@ public class UserUpdateDTO implements Serializable {
 
     private Long id;
 
-    @Size(min = UserConstants.NAME_MIN_LENGTH, max = UserConstants.NAME_MAX_LENGTH,
-            message = UserConstants.NAME_LENGTH)
-    @NotBlank(message = UserConstants.REQUIRED_FIELD)
+    @Size(min = 3, max = 60, message = "O nome deve ter entre 5 a 60 caracteres")
+    @NotBlank(message = "Campo requerido")
     private String name;
 
-    @NotBlank(message = UserConstants.REQUIRED_FIELD)
-    @Email(message = UserConstants.INVALID_EMAIL)
+    @NotBlank(message = "Campo requerido")
+    @Email(message = "Favor informar um email válido")
     private String email;
 
-    @NotNull(message = UserConstants.REQUIRED_FIELD)
+    @NotNull(message = "Campo requerido")
     private Boolean active;
 
-    @NotBlank(message = UserConstants.REQUIRED_FIELD)
+    @NotBlank(message = "Campo requerido")
     private String telephone;
 
     @Valid
-    @NotNull(message = UserConstants.REQUIRED_FIELD)
+    @NotNull(message = "Campo requerido")
     private Address address;
 
+    @NotEmpty(message = "Informe pelo menos um perfil")
+    private List<Long> roleIds = new ArrayList<>();
 
     public UserUpdateDTO() {
     }
@@ -80,5 +83,12 @@ public class UserUpdateDTO implements Serializable {
         this.address = address;
     }
 
+    public List<Long> getRoleIds() {
+        return roleIds;
+    }
+
+    public void setRoleIds(List<Long> roleIds) {
+        this.roleIds = roleIds;
+    }
 
 }

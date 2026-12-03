@@ -2,8 +2,9 @@ package com.redatha.adv_identity_service.modules.identity.users.service;
 
 import com.redatha.adv_identity_service.common.exception.DatabaseException;
 import com.redatha.adv_identity_service.common.exception.ResourceNotFoundException;
-import com.redatha.adv_identity_service.modules.identity.users.constants.UserConstants;
+import com.redatha.adv_identity_service.modules.identity.roles.service.RoleService;
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserDTO;
+import com.redatha.adv_identity_service.modules.identity.users.dto.UserDetailsDTO;
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserInsertDTO;
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserPhotoDTO;
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserUpdateDTO;
@@ -17,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +49,9 @@ public class UserServiceTests {
 
     @Mock
     private UserMapper mapper;
+
+    @Mock
+    private RoleService roleService;
 
     @InjectMocks
     private UserServiceImpl service;
@@ -96,10 +102,13 @@ public class UserServiceTests {
 
     @Test
     void findByIdShouldReturnUser() {
+        UserDetailsDTO detailsDTO = new UserDetailsDTO();
+        detailsDTO.setId(user.getId());
+        detailsDTO.setName(user.getName());
         when(repository.findById(1L)).thenReturn(Optional.of(user));
-        when(mapper.toDTO(user)).thenReturn(userDTO);
+        when(mapper.toDetailsDTO(user)).thenReturn(detailsDTO);
 
-        UserDTO resultado = service.findById(1L);
+        UserDetailsDTO resultado = service.findById(1L);
 
         assertNotNull(resultado);
         assertEquals(1L, resultado.getId());
@@ -114,8 +123,8 @@ public class UserServiceTests {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
                 () -> service.findById(1L));
 
-        assertEquals(UserConstants.USER_NOT_FOUND, exception.getMessage());
-        verify(mapper, never()).toDTO(any());
+        assertEquals("Usuário Não encontrado", exception.getMessage());
+        verify(mapper, never()).toDetailsDTO(any());
     }
 
     @Test
@@ -132,6 +141,7 @@ public class UserServiceTests {
         assertEquals(userDTO, resultado);
         assertNull(user.getPassword());
         assertFalse(user.getActive());
+        assertEquals("Usuário Teste", user.getCreatedBy());
         verify(repository).save(user);
     }
 
@@ -161,6 +171,7 @@ public class UserServiceTests {
 
         verify(mapper).updateEntity(user, updateDTO);
         verify(repository).save(user);
+        assertEquals("Usuário Teste", user.getUpdatedBy());
         assertEquals(userDTO, resultado);
     }
 
@@ -172,15 +183,13 @@ public class UserServiceTests {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
                 () -> service.update(1L, updateDTO));
 
-        assertEquals(UserConstants.USER_NOT_FOUND, exception.getMessage());
+        assertEquals("Usuário Não encontrado", exception.getMessage());
         verify(mapper, never()).updateEntity(any(), any());
         verify(repository, never()).save(any());
     }
 
     @Test
     void deleteShouldDeleteUser() {
-        when(repository.findById(1L)).thenReturn(Optional.of(user));
-
         service.delete(1L);
 
         verify(repository).deleteById(1L);
@@ -188,13 +197,13 @@ public class UserServiceTests {
 
     @Test
     void deleteShouldThrowExceptionWhenIdDoesNotExist() {
-        when(repository.findById(1L)).thenReturn(Optional.empty());
+        doThrow(new EmptyResultDataAccessException(1)).when(repository).deleteById(1L);
 
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
                 () -> service.delete(1L));
 
-        assertEquals(UserConstants.ID_NOT_FOUND, exception.getMessage());
-        verify(repository, never()).deleteById(any());
+        assertEquals("Id não encontrado", exception.getMessage());
+        verify(repository).deleteById(1L);
     }
 
     @Test
@@ -208,7 +217,7 @@ public class UserServiceTests {
 
         service.deleteAll(ids);
 
-        verify(repository).deleteAll(users);
+        verify(repository).deleteAllByIds(ids);
     }
 
     @Test
@@ -216,9 +225,9 @@ public class UserServiceTests {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> service.deleteAll(Collections.emptyList()));
 
-        assertEquals(UserConstants.EMPTY_ID_LIST, exception.getMessage());
+        assertEquals("Lista de ids vazia", exception.getMessage());
         verify(repository, never()).findAllById(any());
-        verify(repository, never()).deleteAll(any());
+        verify(repository, never()).deleteAllByIds(any());
     }
 
     @Test
@@ -238,7 +247,7 @@ public class UserServiceTests {
         DatabaseException exception = assertThrows(DatabaseException.class,
                 () -> service.changeActiveStatus(1L, false));
 
-        assertEquals(UserConstants.STATUS_CHANGE_ERROR, exception.getMessage());
+        assertEquals("Erro ao alterar o status do usuário.", exception.getMessage());
     }
 
     @Test
@@ -260,7 +269,7 @@ public class UserServiceTests {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> service.getUserPhotoById(null));
 
-        assertEquals(UserConstants.NULL_ID, exception.getMessage());
+        assertEquals("O Id é nulo", exception.getMessage());
         verify(repository, never()).findById(any());
     }
 }

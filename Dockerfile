@@ -10,6 +10,6 @@ COPY --chown=app:app target/*.jar app.jar
 
 USER app
 
-EXPOSE 8101
+EXPOSE 8151
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

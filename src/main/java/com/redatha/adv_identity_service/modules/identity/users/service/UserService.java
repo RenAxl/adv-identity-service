@@ -10,7 +10,7 @@ public interface UserService {
 
     Page<UserDTO> findAllPaged(String name, PageRequest pageRequest);
 
-    UserDTO findById(Long id);
+    UserDetailsDTO findById(Long id);
 
     UserDTO insert(UserInsertDTO dto);
 

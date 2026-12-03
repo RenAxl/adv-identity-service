@@ -1,6 +1,7 @@
 package com.redatha.adv_identity_service.modules.identity.users.mapper;
 
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserDTO;
+import com.redatha.adv_identity_service.modules.identity.users.dto.UserDetailsDTO;
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserInsertDTO;
 import com.redatha.adv_identity_service.modules.identity.users.dto.UserUpdateDTO;
 import com.redatha.adv_identity_service.modules.identity.users.model.User;
@@ -28,6 +29,38 @@ public class UserMapper {
         dto.setAddress(entity.getAddress());
 
         dto.setPhotoContentType(entity.getPhotoContentType());
+
+        return dto;
+    }
+
+    public UserDetailsDTO toDetailsDTO(User entity) {
+
+        UserDetailsDTO dto = new UserDetailsDTO();
+
+        dto.setId(entity.getId());
+        dto.setName(entity.getName());
+        dto.setEmail(entity.getEmail());
+
+        dto.setActive(entity.getActive());
+
+        dto.setTelephone(entity.getTelephone());
+        dto.setAddress(entity.getAddress());
+
+        dto.setPhotoContentType(entity.getPhotoContentType());
+
+        dto.setRoles(
+                entity.getRoles()
+                        .stream()
+                        .map(role -> role.getAuthority())
+                        .collect(Collectors.toList())
+        );
+
+        dto.setRoleIds(
+                entity.getRoles()
+                        .stream()
+                        .map(role -> role.getId())
+                        .collect(Collectors.toList())
+        );
 
         dto.setCreatedAt(entity.getCreatedAt());
         dto.setUpdatedAt(entity.getUpdatedAt());

@@ -3,7 +3,7 @@ package com.redatha.adv_identity_service.modules.identity.users.dto;
 import com.redatha.adv_identity_service.modules.identity.users.model.Address;
 
 import java.io.Serializable;
-import java.time.Instant;
+
 
 public class UserDTO implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -11,20 +11,10 @@ public class UserDTO implements Serializable {
     private Long id;
     private String name;
     private String email;
-
     private Boolean active;
-
     private String telephone;
-    private Address address;
-
     private String photoContentType;
-
-
-    private Instant createdAt;
-    private Instant updatedAt;
-
-    private String createdBy;
-    private String updatedBy;
+    private Address address;
 
     public UserDTO() {
     }
@@ -69,14 +59,6 @@ public class UserDTO implements Serializable {
         this.telephone = telephone;
     }
 
-    public Address getAddress() {
-        return address;
-    }
-
-    public void setAddress(Address address) {
-        this.address = address;
-    }
-
     public String getPhotoContentType() {
         return photoContentType;
     }
@@ -85,38 +67,13 @@ public class UserDTO implements Serializable {
         this.photoContentType = photoContentType;
     }
 
-
-
-    public Instant getCreatedAt() {
-        return createdAt;
+    public Address getAddress() {
+        return address;
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public String getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(String createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public String getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(String updatedBy) {
-        this.updatedBy = updatedBy;
+    public void setAddress(Address address) {
+        this.address = address;
     }
 
 }
+

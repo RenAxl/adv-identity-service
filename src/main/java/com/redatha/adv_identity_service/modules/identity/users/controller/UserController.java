@@ -38,8 +38,8 @@ public class UserController {
     }
 
     @GetMapping(value = "/{id}")
-    public ResponseEntity<UserDTO> findById(@PathVariable Long id) {
-        UserDTO userDto = service.findById(id);
+    public ResponseEntity<UserDetailsDTO> findById(@PathVariable Long id) {
+        UserDetailsDTO userDto = service.findById(id);
         return ResponseEntity.ok().body(userDto);
     }
 
@@ -85,6 +85,7 @@ public class UserController {
 
         return BinaryResponseBuilder.noCacheMedia(dto.getPhoto(), dto.getContentType());
     }
+
 }
 
 

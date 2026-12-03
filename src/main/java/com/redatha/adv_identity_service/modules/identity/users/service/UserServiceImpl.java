@@ -1,20 +1,18 @@
 package com.redatha.adv_identity_service.modules.identity.users.service;
 
-import com.redatha.adv_identity_service.modules.identity.users.mapper.UserMapper;
 import com.redatha.adv_identity_service.common.exception.DatabaseException;
 import com.redatha.adv_identity_service.common.exception.ResourceNotFoundException;
-import com.redatha.adv_identity_service.modules.identity.users.constants.UserConstants;
 import com.redatha.adv_identity_service.modules.identity.users.dto.*;
-
+import com.redatha.adv_identity_service.modules.identity.users.mapper.UserMapper;
 import com.redatha.adv_identity_service.modules.identity.users.model.User;
 import com.redatha.adv_identity_service.modules.identity.users.repository.UserRepository;
-
+import com.redatha.adv_identity_service.modules.identity.roles.model.Role;
+import com.redatha.adv_identity_service.modules.identity.roles.service.RoleService;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityNotFoundException;
@@ -27,13 +25,16 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository repository;
     private final UserMapper mapper;
+    private final RoleService roleService;
 
     public UserServiceImpl(
             UserRepository repository,
-            UserMapper mapper
+            UserMapper mapper,
+            RoleService roleService
     ) {
         this.repository = repository;
         this.mapper = mapper;
+        this.roleService = roleService;
     }
 
     @Override
@@ -49,17 +50,17 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDTO findById(Long id) {
+    public UserDetailsDTO findById(Long id) {
 
         Optional<User> userOptional = repository.findById(id);
 
         if (!userOptional.isPresent()) {
-            throw new ResourceNotFoundException(UserConstants.USER_NOT_FOUND);
+            throw new ResourceNotFoundException("Usuário Não encontrado");
         }
 
         User user = userOptional.get();
 
-        UserDTO userDTO = mapper.toDTO(user);
+        UserDetailsDTO userDTO = mapper.toDetailsDTO(user);
 
         return userDTO;
     }
@@ -73,7 +74,12 @@ public class UserServiceImpl implements UserService {
         user.setPassword(null);
         user.setActive(false);
 
+        user.setCreatedBy("Usuário Teste");
 
+        for (Long roleId : dto.getRoleIds()) {
+            Role role = roleService.findEntityById(roleId);
+            user.getRoles().add(role);
+        }
 
         User savedUser = repository.save(user);
 
@@ -92,6 +98,15 @@ public class UserServiceImpl implements UserService {
 
             mapper.updateEntity(user, dto);
 
+            user.getRoles().clear();
+
+            for (Long roleId : dto.getRoleIds()) {
+                Role role = roleService.findEntityById(roleId);
+                user.getRoles().add(role);
+            }
+
+            user.setUpdatedBy("Usuário Teste");
+
             User savedUser = repository.save(user);
 
             UserDTO userDTO = mapper.toDTO(savedUser);
@@ -100,19 +115,17 @@ public class UserServiceImpl implements UserService {
 
         } catch (EntityNotFoundException e) {
 
-            throw new ResourceNotFoundException(UserConstants.USER_NOT_FOUND);
+            throw new ResourceNotFoundException("Usuário Não encontrado");
         }
     }
 
     @Override
     @Transactional
     public void delete(Long id) {
-        User user = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(UserConstants.ID_NOT_FOUND));
         try {
             repository.deleteById(id);
         } catch (EmptyResultDataAccessException e) {
-            throw new ResourceNotFoundException(UserConstants.ID_NOT_FOUND);
+            throw new ResourceNotFoundException("Id não encontrado");
         }
     }
 
@@ -121,7 +134,7 @@ public class UserServiceImpl implements UserService {
     public void deleteAll(List<Long> ids) {
 
         if (ids == null || ids.isEmpty()) {
-            throw new IllegalArgumentException(UserConstants.EMPTY_ID_LIST);
+            throw new IllegalArgumentException("Lista de ids vazia");
         }
 
         List<User> users = repository.findAllById(ids);
@@ -133,12 +146,11 @@ public class UserServiceImpl implements UserService {
         }
 
         if (existingIds.size() != ids.size()) {
-            throw new ResourceNotFoundException(UserConstants.ONE_OR_MORE_IDS_NOT_FOUND);
+            throw new ResourceNotFoundException("Um ou mais IDs não existem");
         }
 
-        repository.deleteAll(users);
+        repository.deleteAllByIds(ids);
     }
-
 
     @Override
     @Transactional
@@ -149,12 +161,12 @@ public class UserServiceImpl implements UserService {
             int updated = repository.updateActiveById(id, active);
 
             if (updated == 0) {
-                throw new ResourceNotFoundException(UserConstants.ID_NOT_FOUND);
+                throw new ResourceNotFoundException("Id not found ");
             }
 
         } catch (DataAccessException e) {
 
-            throw new DatabaseException(UserConstants.STATUS_CHANGE_ERROR);
+            throw new DatabaseException("Erro ao alterar o status do usuário.");
         }
     }
 
@@ -163,13 +175,13 @@ public class UserServiceImpl implements UserService {
     public UserPhotoDTO getUserPhotoById(Long id) {
 
         if (id == null) {
-            throw new IllegalArgumentException(UserConstants.NULL_ID);
+            throw new IllegalArgumentException("O Id é nulo");
         }
 
         Optional<User> userOptional = repository.findById(id);
 
         if (!userOptional.isPresent()) {
-            throw new ResourceNotFoundException(UserConstants.USER_NOT_FOUND);
+            throw new ResourceNotFoundException("Usuário não encontrado");
         }
 
         User user = userOptional.get();
